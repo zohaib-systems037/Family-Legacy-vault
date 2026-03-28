@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { ArrowLeft, Edit, FileText, User } from "lucide-react";
-import { useGetCv } from "@workspace/api-client-react";
+import { useGetCv, getGetCvQueryKey } from "@workspace/api-client-react";
 import { getInitials, cn } from "@/lib/utils";
 import { DocumentList } from "@/components/cv/DocumentList";
 import { CVRenderer } from "@/components/cv/CVRenderer";
@@ -13,7 +13,7 @@ export default function MemberProfile() {
   const memberId = parseInt(params?.id || "0", 10);
   
   const { data, isLoading, error } = useGetCv(memberId, {
-    query: { enabled: !!memberId }
+    query: { enabled: !!memberId, queryKey: getGetCvQueryKey(memberId) }
   });
 
   const [activeTab, setActiveTab] = useState<'documents' | 'cv'>('documents');

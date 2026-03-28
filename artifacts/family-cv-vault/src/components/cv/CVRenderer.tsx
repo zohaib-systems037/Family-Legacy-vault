@@ -3,38 +3,7 @@ import { Plus, Edit3, Trash2, Printer } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { CvEntryForm } from "@/components/forms/CvEntryForm";
 import { useRemoveCvEntry } from "@/hooks/use-family-api";
-
-interface CvEntry {
-  id: number;
-  familyMemberId: number;
-  entryType: string;
-  title: string;
-  organization?: string | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  isCurrent?: number | null;
-  description?: string | null;
-  location?: string | null;
-  sortOrder?: number | null;
-}
-
-interface FamilyMember {
-  id: number;
-  name: string;
-  relationship?: string | null;
-  photoUrl?: string | null;
-  bio?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  dateOfBirth?: string | null;
-  address?: string | null;
-}
-
-interface CvData {
-  member: FamilyMember;
-  entries: CvEntry[];
-  documents: unknown[];
-}
+import type { CvData, CvEntry } from "@workspace/api-client-react";
 
 interface Props {
   data: CvData;

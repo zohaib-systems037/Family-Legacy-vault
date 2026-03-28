@@ -10,6 +10,11 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
+const photosDir = path.join(process.cwd(), "uploads", "photos");
+if (!fs.existsSync(photosDir)) {
+  fs.mkdirSync(photosDir, { recursive: true });
+}
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     cb(null, uploadsDir);
@@ -21,16 +26,41 @@ const storage = multer.diskStorage({
   },
 });
 
+const photoStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, photosDir);
+  },
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `photo-${uniqueSuffix}${ext}`);
+  },
+});
+
 const upload = multer({
   storage,
   limits: { fileSize: 50 * 1024 * 1024 },
+});
+
+const photoUpload = multer({
+  storage: photoStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowed.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only image files are allowed"));
+    }
+  },
 });
 
 const router: IRouter = Router();
 
 router.get("/family-members/:id/documents", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.id, 10);
+    const memberId = parseInt(String(req.params.id), 10);
     if (isNaN(memberId)) {
       res.status(400).json({ error: "Invalid member ID" });
       return;
@@ -54,7 +84,7 @@ router.get("/family-members/:id/documents", async (req, res) => {
 
 router.post("/family-members/:id/documents", upload.single("file"), async (req, res) => {
   try {
-    const memberId = parseInt(req.params.id, 10);
+    const memberId = parseInt(String(req.params.id), 10);
     if (isNaN(memberId)) {
       res.status(400).json({ error: "Invalid member ID" });
       return;
@@ -104,8 +134,8 @@ router.post("/family-members/:id/documents", upload.single("file"), async (req, 
 
 router.delete("/family-members/:memberId/documents/:documentId", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.memberId, 10);
-    const documentId = parseInt(req.params.documentId, 10);
+    const memberId = parseInt(String(req.params.memberId), 10);
+    const documentId = parseInt(String(req.params.documentId), 10);
     if (isNaN(memberId) || isNaN(documentId)) {
       res.status(400).json({ error: "Invalid ID" });
       return;
@@ -128,8 +158,44 @@ router.delete("/family-members/:memberId/documents/:documentId", async (req, res
   }
 });
 
+router.post("/uploads/photo", photoUpload.single("photo"), (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: "No photo file provided" });
+    return;
+  }
+  const url = `/api/uploads/photos/${req.file.filename}`;
+  res.status(201).json({ url });
+});
+
+router.get("/uploads/photos/:filename", (req, res) => {
+  const safeName = path.basename(req.params.filename);
+  if (!safeName || safeName === "." || safeName === "..") {
+    res.status(400).json({ error: "Invalid filename" });
+    return;
+  }
+  const filePath = path.resolve(photosDir, safeName);
+  if (!filePath.startsWith(photosDir + path.sep) && filePath !== photosDir) {
+    res.status(403).json({ error: "Access denied" });
+    return;
+  }
+  if (!fs.existsSync(filePath)) {
+    res.status(404).json({ error: "File not found" });
+    return;
+  }
+  res.sendFile(filePath);
+});
+
 router.get("/uploads/:filename", (req, res) => {
-  const filePath = path.join(uploadsDir, req.params.filename);
+  const safeName = path.basename(req.params.filename);
+  if (!safeName || safeName === "." || safeName === "..") {
+    res.status(400).json({ error: "Invalid filename" });
+    return;
+  }
+  const filePath = path.resolve(uploadsDir, safeName);
+  if (!filePath.startsWith(uploadsDir + path.sep) && filePath !== uploadsDir) {
+    res.status(403).json({ error: "Access denied" });
+    return;
+  }
   if (!fs.existsSync(filePath)) {
     res.status(404).json({ error: "File not found" });
     return;

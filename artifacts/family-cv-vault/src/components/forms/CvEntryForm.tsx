@@ -35,7 +35,9 @@ export function CvEntryForm({ memberId, initialData, onSuccess }: Props) {
   const { register, handleSubmit, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      entryType: (initialData?.entryType as any) || "work_experience",
+      entryType: (["education","work_experience","certification","skill","personal_info"] as const).includes(initialData?.entryType as never)
+        ? (initialData!.entryType as "education" | "work_experience" | "certification" | "skill" | "personal_info")
+        : "work_experience",
       title: initialData?.title || "",
       organization: initialData?.organization || "",
       startDate: initialData?.startDate || "",

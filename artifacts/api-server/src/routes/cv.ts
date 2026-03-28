@@ -10,7 +10,7 @@ const router: IRouter = Router();
 
 router.get("/family-members/:id/cv-entries", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.id, 10);
+    const memberId = parseInt(String(req.params.id), 10);
     if (isNaN(memberId)) {
       res.status(400).json({ error: "Invalid member ID" });
       return;
@@ -29,7 +29,7 @@ router.get("/family-members/:id/cv-entries", async (req, res) => {
 
 router.post("/family-members/:id/cv-entries", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.id, 10);
+    const memberId = parseInt(String(req.params.id), 10);
     if (isNaN(memberId)) {
       res.status(400).json({ error: "Invalid member ID" });
       return;
@@ -55,8 +55,8 @@ router.post("/family-members/:id/cv-entries", async (req, res) => {
 
 router.put("/family-members/:memberId/cv-entries/:entryId", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.memberId, 10);
-    const entryId = parseInt(req.params.entryId, 10);
+    const memberId = parseInt(String(req.params.memberId), 10);
+    const entryId = parseInt(String(req.params.entryId), 10);
     if (isNaN(memberId) || isNaN(entryId)) {
       res.status(400).json({ error: "Invalid ID" });
       return;
@@ -84,8 +84,8 @@ router.put("/family-members/:memberId/cv-entries/:entryId", async (req, res) => 
 
 router.delete("/family-members/:memberId/cv-entries/:entryId", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.memberId, 10);
-    const entryId = parseInt(req.params.entryId, 10);
+    const memberId = parseInt(String(req.params.memberId), 10);
+    const entryId = parseInt(String(req.params.entryId), 10);
     if (isNaN(memberId) || isNaN(entryId)) {
       res.status(400).json({ error: "Invalid ID" });
       return;
@@ -107,7 +107,7 @@ router.delete("/family-members/:memberId/cv-entries/:entryId", async (req, res) 
 
 router.get("/family-members/:id/cv", async (req, res) => {
   try {
-    const memberId = parseInt(req.params.id, 10);
+    const memberId = parseInt(String(req.params.id), 10);
     if (isNaN(memberId)) {
       res.status(400).json({ error: "Invalid member ID" });
       return;
