@@ -1,0 +1,20 @@
+packages:
+  "framer-motion": "For page transitions and interactive micro-animations"
+  "react-hook-form": "For robust and performant form state management"
+  "@hookform/resolvers": "For Zod schema validation integration in forms"
+  "date-fns": "For elegant date formatting in the CV and document list"
+  "clsx": "For conditional tailwind class merging"
+  "tailwind-merge": "For conflict-free tailwind class merging"
+  "zod": "For strict runtime validation of all form inputs"
+
+images:
+  - path: "artifacts/family-cv-vault/public/images/logo.png"
+    description: "A minimal, elegant logo mark for a Family Vault, featuring a stylized warm-toned tree inside a document outline, clean vector style, transparent background"
+    aspect_ratio: "1:1"
+  - path: "artifacts/family-cv-vault/public/images/hero-bg.png"
+    description: "Soft, warm, abstract gradient mesh background in tones of cream, soft peach, and pale terracotta, very subtle, elegant and calming"
+    aspect_ratio: "16:9"
+
+notes:
+  - "Assuming standard JSON API interactions via the generated Orval hooks"
+  - "Assuming file uploads work by passing a standard Blob to the useUploadDocument hook"

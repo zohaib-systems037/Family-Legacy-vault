@@ -94,3 +94,31 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+---
+
+## Family CV Vault App
+
+### Purpose
+A personal family CV vault. Each family member has a profile with a document vault and auto-generated CV. No authentication (single-user/family).
+
+### Artifact: `artifacts/family-cv-vault` (`@workspace/family-cv-vault`)
+React + Vite frontend served at `/`. Features:
+- Home page with family member cards (add/edit/delete)
+- Member profile with Documents tab and CV Preview tab
+- Document upload (multipart, supports PDF/image/DOCX etc.)
+- CV entries (education, work_experience, certification, skill, personal_info) — manually added or linked to documents
+- CV preview with print/PDF export via `window.print()`
+
+### API Routes (in `artifacts/api-server/src/routes/`)
+- `familyMembers.ts` — CRUD for family members
+- `documents.ts` — Document upload (multer), listing, deletion; file serving at `/api/uploads/:filename`
+- `cv.ts` — CV entries CRUD + full CV GET at `/api/family-members/:id/cv`
+
+### Database Tables (`lib/db/src/schema/`)
+- `family_members` — name, relationship, photoUrl, bio, email, phone, dateOfBirth, address
+- `documents` — file metadata, type (education/work_experience/certification/skill/personal/other), filePath
+- `cv_entries` — CV data rows (entryType, title, organization, startDate, endDate, isCurrent, description, location)
+
+### File Storage
+Uploaded files stored in `artifacts/api-server/uploads/` (created automatically). Served at `/api/uploads/:filename`.
