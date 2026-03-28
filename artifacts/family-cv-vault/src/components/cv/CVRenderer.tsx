@@ -5,6 +5,8 @@ import { CvEntryForm } from "@/components/forms/CvEntryForm";
 import { useRemoveCvEntry } from "@/hooks/use-family-api";
 import type { CvData, CvEntry } from "@workspace/api-client-react";
 
+const ORANGE = "#E87722";
+
 interface Props {
   data: CvData;
 }
@@ -15,12 +17,30 @@ function formatPeriod(start?: string | null, end?: string | null, isCurrent?: nu
     const [year, month] = d.split("-");
     if (!month) return year;
     const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    return `${months[parseInt(month, 10) - 1]} ${year}`;
+    return `${months[parseInt(month, 10) - 1]}/${year}`;
   };
   const s = fmt(start);
-  if (isCurrent) return `${s} – Present`;
+  if (isCurrent) return `${s} to Present`;
   if (!end) return s;
-  return `${s} – ${fmt(end)}`;
+  return `${s} to ${fmt(end)}`;
+}
+
+function SectionHeader({ label }: { label: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+      <span style={{
+        width: "13px", height: "13px", borderRadius: "50%",
+        backgroundColor: ORANGE, flexShrink: 0, display: "inline-block",
+      }} />
+      <h2 style={{
+        fontSize: "16pt", fontWeight: "bold", color: "#1a1a1a",
+        fontFamily: "Arial, Helvetica, sans-serif", margin: 0,
+        letterSpacing: "0.01em",
+      }}>
+        {label}
+      </h2>
+    </div>
+  );
 }
 
 export function CVRenderer({ data }: Props) {
@@ -51,161 +71,245 @@ export function CVRenderer({ data }: Props) {
   const openEdit = (entry: CvEntry) => { setEditingEntry(entry); setIsEntryModalOpen(true); };
   const openAdd  = () => { setEditingEntry(undefined); setIsEntryModalOpen(true); };
 
-  const Section = ({ label, type }: { label: string; type: string }) => {
-    const items = grouped[type];
-    if (!items || items.length === 0) return null;
-    return (
-      <section className="cv-section mb-7 print:mb-6">
-        {/* Section heading with left rule */}
-        <div className="flex items-center gap-3 mb-4 print:mb-3">
-          <span className="block w-1 h-5 bg-slate-800 rounded-full print:bg-black flex-shrink-0" />
-          <h2 className="text-[10.5pt] font-bold uppercase tracking-[0.14em] text-slate-800 print:text-black">
-            {label}
-          </h2>
-          <div className="flex-1 h-px bg-slate-200 print:bg-gray-300" />
-        </div>
+  const nameParts = member.name.trim().split(" ");
+  const firstName = nameParts.slice(0, -1).join(" ") || nameParts[0];
+  const lastName  = nameParts.length > 1 ? nameParts[nameParts.length - 1] : "";
 
-        <div className="space-y-5 print:space-y-4">
-          {items.map((entry) => (
-            <div key={entry.id} className="relative group/entry pl-0">
-              {/* Title row */}
-              <div className="flex justify-between items-start gap-4">
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11pt] font-semibold text-slate-900 print:text-black leading-snug">
-                    {entry.title}
-                  </p>
-                  {(entry.organization || entry.location) && (
-                    <p className="text-[10pt] text-slate-600 print:text-gray-600 mt-0.5">
-                      {[entry.organization, entry.location].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                </div>
-                <p className="text-[9.5pt] text-slate-500 print:text-gray-500 whitespace-nowrap font-medium flex-shrink-0 mt-0.5">
-                  {formatPeriod(entry.startDate, entry.endDate, entry.isCurrent)}
-                </p>
-              </div>
+  const skillEntries   = grouped["skill"] ?? [];
+  const workEntries    = grouped["work_experience"] ?? [];
+  const eduEntries     = grouped["education"] ?? [];
+  const certEntries    = grouped["certification"] ?? [];
 
-              {/* Description */}
-              {entry.description && (
-                <p className="mt-1.5 text-[10pt] text-slate-700 print:text-gray-700 leading-relaxed whitespace-pre-line">
-                  {entry.description}
-                </p>
-              )}
+  const summaryText = member.bio ?? "";
 
-              {/* Edit / Delete – hidden on print */}
-              <div className="no-print absolute -right-2 top-0 flex gap-1 opacity-0 group-hover/entry:opacity-100 transition-opacity">
-                <button
-                  onClick={() => openEdit(entry)}
-                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                  title="Edit entry"
-                >
-                  <Edit3 size={13} />
-                </button>
-                <button
-                  onClick={() => handleDelete(entry.id)}
-                  className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50"
-                  title="Delete entry"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    );
+  const sectionStyle: React.CSSProperties = {
+    marginBottom: "20px",
+    fontFamily: "Arial, Helvetica, sans-serif",
   };
 
   return (
     <div>
-      {/* Toolbar – hidden on print */}
-      <div className="no-print flex justify-end gap-2 mb-5">
+      {/* Toolbar */}
+      <div className="no-print" style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginBottom: "20px" }}>
         <button
           onClick={openAdd}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+          style={{
+            display: "inline-flex", alignItems: "center", gap: "6px",
+            padding: "8px 16px", borderRadius: "8px", fontSize: "14px",
+            fontWeight: 500, background: "#f1f5f9", color: "#334155",
+            border: "none", cursor: "pointer",
+          }}
         >
           <Plus size={15} /> Add Entry
         </button>
         <button
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-white hover:bg-slate-700 transition-colors"
+          style={{
+            display: "inline-flex", alignItems: "center", gap: "6px",
+            padding: "8px 16px", borderRadius: "8px", fontSize: "14px",
+            fontWeight: 500, background: "#1e293b", color: "#fff",
+            border: "none", cursor: "pointer",
+          }}
         >
           <Printer size={15} /> Print / Save PDF
         </button>
       </div>
 
-      {/* ── CV DOCUMENT ── */}
+      {/* CV Document */}
       <div
         id="cv-document"
-        className="cv-document bg-white text-slate-900 mx-auto shadow-lg border border-slate-200 print:shadow-none print:border-none"
         style={{
           width: "210mm",
           minHeight: "297mm",
-          padding: "18mm 20mm 20mm",
-          fontFamily: "'Georgia', 'Times New Roman', serif",
-          fontSize: "10.5pt",
-          lineHeight: "1.55",
+          backgroundColor: "#ffffff",
+          margin: "0 auto",
+          padding: "16mm 18mm 20mm",
           boxSizing: "border-box",
+          boxShadow: "0 4px 24px rgba(0,0,0,0.10)",
+          border: "1px solid #e2e8f0",
+          fontFamily: "Arial, Helvetica, sans-serif",
+          fontSize: "10.5pt",
+          color: "#1a1a1a",
+          lineHeight: "1.5",
         }}
       >
         {/* ── HEADER ── */}
-        <header className="mb-8 print:mb-6">
-          <h1
-            className="text-[22pt] font-bold tracking-tight text-slate-900 print:text-black mb-2 leading-none"
-            style={{ fontFamily: "'Georgia', serif", letterSpacing: "-0.01em" }}
-          >
-            {member.name}
-          </h1>
-          {member.relationship && (
-            <p className="text-[11pt] text-slate-500 print:text-gray-500 mb-3 uppercase tracking-widest font-medium"
-               style={{ fontFamily: "'Arial', sans-serif", fontSize: "9pt" }}>
-              {member.relationship}
-            </p>
-          )}
+        <header style={{ display: "flex", alignItems: "flex-start", gap: "20px", marginBottom: "22px" }}>
+          {/* Photo */}
+          <div style={{ flexShrink: 0 }}>
+            {member.photoUrl ? (
+              <img
+                src={member.photoUrl}
+                alt={member.name}
+                style={{
+                  width: "90px", height: "90px", borderRadius: "50%",
+                  objectFit: "cover", display: "block",
+                  border: `3px solid ${ORANGE}`,
+                }}
+              />
+            ) : (
+              <div style={{
+                width: "90px", height: "90px", borderRadius: "50%",
+                backgroundColor: "#f1f5f9", display: "flex",
+                alignItems: "center", justifyContent: "center",
+                fontSize: "28pt", fontWeight: "bold", color: "#94a3b8",
+                border: `3px solid ${ORANGE}`,
+              }}>
+                {member.name.charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
 
-          {/* Contact bar */}
-          <div
-            className="flex flex-wrap gap-x-5 gap-y-1 text-[9.5pt] text-slate-600 print:text-gray-600 border-t border-b border-slate-200 print:border-gray-300 py-2.5 mt-2"
-            style={{ fontFamily: "'Arial', 'Helvetica', sans-serif" }}
-          >
-            {member.email   && <span>{member.email}</span>}
-            {member.phone   && <span>{member.phone}</span>}
-            {member.address && <span>{member.address}</span>}
-            {member.dateOfBirth && <span>DOB: {member.dateOfBirth}</span>}
+          {/* Name + contact */}
+          <div style={{ flex: 1 }}>
+            <h1 style={{
+              margin: "0 0 6px",
+              fontSize: "28pt",
+              fontWeight: "bold",
+              letterSpacing: "0.03em",
+              lineHeight: 1.1,
+              fontFamily: "Arial, Helvetica, sans-serif",
+            }}>
+              <span style={{ color: "#1a1a1a", textTransform: "uppercase" }}>{firstName} </span>
+              <span style={{ color: ORANGE, textTransform: "uppercase" }}>{lastName}</span>
+            </h1>
+            <div style={{ fontSize: "10pt", color: "#333", lineHeight: "1.7" }}>
+              {member.phone   && <div>{member.phone}</div>}
+              {member.email   && <div>{member.email}</div>}
+              {member.address && <div>{member.address}</div>}
+            </div>
           </div>
         </header>
 
-        {/* ── PROFILE / SUMMARY ── */}
-        {member.bio && (
-          <section className="cv-section mb-7 print:mb-6">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="block w-1 h-5 bg-slate-800 rounded-full print:bg-black flex-shrink-0" />
-              <h2 className="text-[10.5pt] font-bold uppercase tracking-[0.14em] text-slate-800 print:text-black"
-                  style={{ fontFamily: "'Arial', sans-serif" }}>
-                Professional Summary
-              </h2>
-              <div className="flex-1 h-px bg-slate-200 print:bg-gray-300" />
-            </div>
-            <p className="text-[10.5pt] text-slate-700 print:text-gray-700 leading-relaxed pl-0">
-              {member.bio}
+        {/* ── SUMMARY ── */}
+        {summaryText && (
+          <section style={sectionStyle}>
+            <SectionHeader label="Summary" />
+            <p style={{ margin: 0, fontSize: "10.5pt", color: "#333", lineHeight: "1.6" }}>
+              {summaryText}
             </p>
           </section>
         )}
 
-        {/* ── DYNAMIC SECTIONS ── */}
-        <div style={{ fontFamily: "'Arial', 'Helvetica', sans-serif" }}>
-          <Section label="Work Experience"   type="work_experience" />
-          <Section label="Education"          type="education" />
-          <Section label="Certifications"     type="certification" />
-          <Section label="Skills"             type="skill" />
-          <Section label="Personal Statement" type="personal_info" />
-        </div>
+        {/* ── SKILL HIGHLIGHTS ── */}
+        {skillEntries.length > 0 && (
+          <section style={sectionStyle}>
+            <SectionHeader label="Skill Highlights" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 40px" }}>
+              {skillEntries.map((entry) => (
+                <div key={entry.id} style={{ display: "flex", alignItems: "flex-start", gap: "6px", position: "relative" }}>
+                  <span style={{ color: "#1a1a1a", marginTop: "1px" }}>•</span>
+                  <span style={{ fontSize: "10.5pt", color: "#333" }}>{entry.title}</span>
+                  <div className="no-print" style={{ display: "flex", gap: "2px", position: "absolute", right: 0, top: 0, opacity: 0 }}
+                       onMouseEnter={e => (e.currentTarget.style.opacity = "1")}
+                       onMouseLeave={e => (e.currentTarget.style.opacity = "0")}>
+                    <button onClick={() => openEdit(entry)} style={iconBtnStyle} title="Edit">
+                      <Edit3 size={11} />
+                    </button>
+                    <button onClick={() => handleDelete(entry.id)} style={{ ...iconBtnStyle, color: "#ef4444" }} title="Delete">
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── EXPERIENCE ── */}
+        {workEntries.length > 0 && (
+          <section style={sectionStyle}>
+            <SectionHeader label="Experience" />
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              {workEntries.map((entry) => (
+                <div key={entry.id} style={{ position: "relative" }}>
+                  <EntryEditButtons entry={entry} onEdit={openEdit} onDelete={handleDelete} />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
+                    <p style={{ margin: 0, fontWeight: "bold", fontSize: "10.5pt", color: "#1a1a1a" }}>
+                      {entry.title}
+                    </p>
+                    <span style={{ fontSize: "9.5pt", color: "#444", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      {formatPeriod(entry.startDate, entry.endDate, entry.isCurrent)}
+                    </span>
+                  </div>
+                  {(entry.organization || entry.location) && (
+                    <p style={{ margin: "1px 0 4px", fontSize: "10pt", color: "#555" }}>
+                      {[entry.organization, entry.location].filter(Boolean).join(", ")}
+                    </p>
+                  )}
+                  {entry.description && (
+                    <ul style={{ margin: "4px 0 0 16px", padding: 0, fontSize: "10.5pt", color: "#333", lineHeight: "1.6" }}>
+                      {entry.description.split("\n").filter(Boolean).map((line, i) => (
+                        <li key={i} style={{ marginBottom: "2px" }}>{line.replace(/^[-•]\s*/, "")}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── EDUCATION ── */}
+        {eduEntries.length > 0 && (
+          <section style={sectionStyle}>
+            <SectionHeader label="Education" />
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              {eduEntries.map((entry) => (
+                <div key={entry.id} style={{ position: "relative" }}>
+                  <EntryEditButtons entry={entry} onEdit={openEdit} onDelete={handleDelete} />
+                  <p style={{ margin: 0, fontSize: "10.5pt", color: "#1a1a1a" }}>
+                    {entry.title && (
+                      <span>{entry.title.split(":")[0]}{entry.title.includes(":") && ": "}
+                        <strong>{entry.title.includes(":") ? entry.title.split(":").slice(1).join(":").trim() : ""}</strong>
+                      </span>
+                    )}
+                    {!entry.title.includes(":") && <strong>{entry.title}</strong>}
+                    {entry.startDate && (
+                      <span style={{ color: "#555" }}>
+                        {" - "}{entry.endDate ? entry.endDate.split("-")[0] : entry.startDate.split("-")[0]}
+                      </span>
+                    )}
+                  </p>
+                  {(entry.organization || entry.location) && (
+                    <p style={{ margin: "1px 0 0", fontSize: "10pt", color: "#555" }}>
+                      {[entry.organization, entry.location].filter(Boolean).join(", ")}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── CERTIFICATIONS ── */}
+        {certEntries.length > 0 && (
+          <section style={sectionStyle}>
+            <SectionHeader label="Certifications" />
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              {certEntries.map((entry) => (
+                <div key={entry.id} style={{ position: "relative" }}>
+                  <EntryEditButtons entry={entry} onEdit={openEdit} onDelete={handleDelete} />
+                  <p style={{ margin: 0, fontSize: "10.5pt", color: "#333" }}>
+                    {entry.organization && (
+                      <span>{entry.organization}: </span>
+                    )}
+                    <strong style={{ color: "#1a1a1a" }}>{entry.title}</strong>
+                    {entry.description && (
+                      <span style={{ color: "#555" }}>{". "}{entry.description}</span>
+                    )}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Empty state */}
-        {entries.length === 0 && (
-          <div className="no-print text-center py-20 text-slate-400">
-            <p className="text-base">This CV is empty.</p>
-            <p className="text-sm mt-1">Click "Add Entry" to build it, or upload documents.</p>
+        {entries.length === 0 && !summaryText && (
+          <div className="no-print" style={{ textAlign: "center", padding: "60px 0", color: "#94a3b8" }}>
+            <p style={{ fontSize: "15px", margin: 0 }}>This CV is empty.</p>
+            <p style={{ fontSize: "13px", marginTop: "6px" }}>Click "Add Entry" to build it, or upload documents.</p>
           </div>
         )}
       </div>
@@ -222,6 +326,32 @@ export function CVRenderer({ data }: Props) {
           onSuccess={() => setIsEntryModalOpen(false)}
         />
       </Modal>
+    </div>
+  );
+}
+
+const iconBtnStyle: React.CSSProperties = {
+  padding: "3px", background: "none", border: "none",
+  cursor: "pointer", color: "#64748b", borderRadius: "4px",
+};
+
+function EntryEditButtons({
+  entry, onEdit, onDelete,
+}: {
+  entry: CvEntry;
+  onEdit: (e: CvEntry) => void;
+  onDelete: (id: number) => void;
+}) {
+  const [visible, setVisible] = React.useState(false);
+  return (
+    <div
+      className="no-print"
+      onMouseEnter={() => setVisible(true)}
+      onMouseLeave={() => setVisible(false)}
+      style={{ position: "absolute", right: 0, top: 0, display: "flex", gap: "2px", opacity: visible ? 1 : 0, transition: "opacity 0.15s" }}
+    >
+      <button onClick={() => onEdit(entry)} style={iconBtnStyle} title="Edit"><Edit3 size={12} /></button>
+      <button onClick={() => onDelete(entry.id)} style={{ ...iconBtnStyle, color: "#ef4444" }} title="Delete"><Trash2 size={12} /></button>
     </div>
   );
 }
