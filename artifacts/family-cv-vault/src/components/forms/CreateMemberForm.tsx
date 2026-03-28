@@ -66,19 +66,24 @@ export function CreateMemberForm({ onSuccess, initialData }: Props) {
     setPhotoPreview(local);
 
     try {
-      const formData = new FormData();
-      formData.append("photo", file);
-      const res = await fetch(`${BASE_URL}/api/uploads/photo`, {
+      const urlRes = await fetch(`${BASE_URL}/api/storage/uploads/request-url`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
       });
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        throw new Error((json as { error?: string }).error ?? "Upload failed");
-      }
-      const { url } = await res.json() as { url: string };
-      setValue("photoUrl", url, { shouldValidate: true });
-      setPhotoPreview(url);
+      if (!urlRes.ok) throw new Error("Failed to get upload URL");
+      const { uploadURL, objectPath } = await urlRes.json() as { uploadURL: string; objectPath: string };
+
+      const putRes = await fetch(uploadURL, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!putRes.ok) throw new Error("Failed to upload photo");
+
+      const serveUrl = `${BASE_URL}/api/storage${objectPath}`;
+      setValue("photoUrl", serveUrl, { shouldValidate: true });
+      setPhotoPreview(serveUrl);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed");
       setPhotoPreview(initialData?.photoUrl ?? "");

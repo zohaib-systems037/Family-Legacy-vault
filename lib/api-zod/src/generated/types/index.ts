@@ -8,6 +8,8 @@
 
 export * from "./createCvEntryInput";
 export * from "./createCvEntryInputEntryType";
+export * from "./createDocumentInput";
+export * from "./createDocumentInputDocumentType";
 export * from "./createFamilyMemberInput";
 export * from "./cvData";
 export * from "./cvEntry";
@@ -15,5 +17,5 @@ export * from "./document";
 export * from "./errorResponse";
 export * from "./familyMember";
 export * from "./healthStatus";
-export * from "./uploadDocumentBody";
-export * from "./uploadDocumentBodyDocumentType";
+export * from "./requestUploadUrlBody";
+export * from "./requestUploadUrlResponse";

@@ -18,6 +18,7 @@ import type {
 
 import type {
   CreateCvEntryInput,
+  CreateDocumentInput,
   CreateFamilyMemberInput,
   CvData,
   CvEntry,
@@ -25,7 +26,8 @@ import type {
   ErrorResponse,
   FamilyMember,
   HealthStatus,
-  UploadDocumentBody,
+  RequestUploadUrlBody,
+  RequestUploadUrlResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -620,52 +622,43 @@ export function useListDocuments<
 }
 
 /**
- * @summary Upload a document for a family member
+ * @summary Register a document after uploading to cloud storage
  */
-export const getUploadDocumentUrl = (id: number) => {
+export const getCreateDocumentUrl = (id: number) => {
   return `/api/family-members/${id}/documents`;
 };
 
-export const uploadDocument = async (
+export const createDocument = async (
   id: number,
-  uploadDocumentBody: UploadDocumentBody,
+  createDocumentInput: CreateDocumentInput,
   options?: RequestInit,
 ): Promise<Document> => {
-  const formData = new FormData();
-  formData.append(`file`, uploadDocumentBody.file);
-  formData.append(`documentType`, uploadDocumentBody.documentType);
-  if (uploadDocumentBody.title !== undefined) {
-    formData.append(`title`, uploadDocumentBody.title);
-  }
-  if (uploadDocumentBody.description !== undefined) {
-    formData.append(`description`, uploadDocumentBody.description);
-  }
-
-  return customFetch<Document>(getUploadDocumentUrl(id), {
+  return customFetch<Document>(getCreateDocumentUrl(id), {
     ...options,
     method: "POST",
-    body: formData,
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createDocumentInput),
   });
 };
 
-export const getUploadDocumentMutationOptions = <
+export const getCreateDocumentMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadDocument>>,
+    Awaited<ReturnType<typeof createDocument>>,
     TError,
-    { id: number; data: BodyType<UploadDocumentBody> },
+    { id: number; data: BodyType<CreateDocumentInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof uploadDocument>>,
+  Awaited<ReturnType<typeof createDocument>>,
   TError,
-  { id: number; data: BodyType<UploadDocumentBody> },
+  { id: number; data: BodyType<CreateDocumentInput> },
   TContext
 > => {
-  const mutationKey = ["uploadDocument"];
+  const mutationKey = ["createDocument"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -675,44 +668,44 @@ export const getUploadDocumentMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof uploadDocument>>,
-    { id: number; data: BodyType<UploadDocumentBody> }
+    Awaited<ReturnType<typeof createDocument>>,
+    { id: number; data: BodyType<CreateDocumentInput> }
   > = (props) => {
     const { id, data } = props ?? {};
 
-    return uploadDocument(id, data, requestOptions);
+    return createDocument(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type UploadDocumentMutationResult = NonNullable<
-  Awaited<ReturnType<typeof uploadDocument>>
+export type CreateDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDocument>>
 >;
-export type UploadDocumentMutationBody = BodyType<UploadDocumentBody>;
-export type UploadDocumentMutationError = ErrorType<unknown>;
+export type CreateDocumentMutationBody = BodyType<CreateDocumentInput>;
+export type CreateDocumentMutationError = ErrorType<unknown>;
 
 /**
- * @summary Upload a document for a family member
+ * @summary Register a document after uploading to cloud storage
  */
-export const useUploadDocument = <
+export const useCreateDocument = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadDocument>>,
+    Awaited<ReturnType<typeof createDocument>>,
     TError,
-    { id: number; data: BodyType<UploadDocumentBody> },
+    { id: number; data: BodyType<CreateDocumentInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof uploadDocument>>,
+  Awaited<ReturnType<typeof createDocument>>,
   TError,
-  { id: number; data: BodyType<UploadDocumentBody> },
+  { id: number; data: BodyType<CreateDocumentInput> },
   TContext
 > => {
-  return useMutation(getUploadDocumentMutationOptions(options));
+  return useMutation(getCreateDocumentMutationOptions(options));
 };
 
 /**
@@ -1309,3 +1302,89 @@ export function useGetUploadedFile<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Request a presigned URL for direct file upload to cloud storage
+ */
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
+};
+
+export const requestUploadUrl = async (
+  requestUploadUrlBody: RequestUploadUrlBody,
+  options?: RequestInit,
+): Promise<RequestUploadUrlResponse> => {
+  return customFetch<RequestUploadUrlResponse>(getRequestUploadUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(requestUploadUrlBody),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<RequestUploadUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<RequestUploadUrlBody> },
+  TContext
+> => {
+  const mutationKey = ["requestUploadUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<RequestUploadUrlBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
+>;
+export type RequestUploadUrlMutationBody = BodyType<RequestUploadUrlBody>;
+export type RequestUploadUrlMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Request a presigned URL for direct file upload to cloud storage
+ */
+export const useRequestUploadUrl = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<RequestUploadUrlBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<RequestUploadUrlBody> },
+  TContext
+> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
+};

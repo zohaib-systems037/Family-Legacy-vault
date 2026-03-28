@@ -134,14 +134,21 @@ export const ListDocumentsResponseItem = zod.object({
 export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem);
 
 /**
- * @summary Upload a document for a family member
+ * @summary Register a document after uploading to cloud storage
  */
-export const UploadDocumentParams = zod.object({
+export const CreateDocumentParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const UploadDocumentBody = zod.object({
-  file: zod.instanceof(File),
+export const CreateDocumentBody = zod.object({
+  objectPath: zod
+    .string()
+    .describe(
+      "GCS object path returned from the upload URL endpoint (e.g. \/objects\/uuid)",
+    ),
+  originalName: zod.string().describe("Original file name chosen by the user"),
+  mimeType: zod.string().describe("MIME type of the uploaded file"),
+  fileSize: zod.number().describe("File size in bytes"),
   documentType: zod.enum([
     "education",
     "work_experience",
@@ -150,8 +157,8 @@ export const UploadDocumentBody = zod.object({
     "personal",
     "other",
   ]),
-  title: zod.string().optional(),
-  description: zod.string().optional(),
+  title: zod.string().nullish(),
+  description: zod.string().nullish(),
 });
 
 /**
@@ -333,4 +340,28 @@ export const GetCvResponse = zod.object({
  */
 export const GetUploadedFileParams = zod.object({
   filename: zod.coerce.string(),
+});
+
+/**
+ * @summary Request a presigned URL for direct file upload to cloud storage
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1).describe("Original file name"),
+  size: zod.number().min(1).describe("File size in bytes"),
+  contentType: zod.string().min(1).describe("MIME type of the file"),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url().describe("Presigned GCS URL for PUT upload"),
+  objectPath: zod
+    .string()
+    .describe("Normalized object path (e.g. \/objects\/uuid). Store in DB."),
+  metadata: zod
+    .object({
+      name: zod.string().min(1).describe("Original file name"),
+      size: zod.number().min(1).describe("File size in bytes"),
+      contentType: zod.string().min(1).describe("MIME type of the file"),
+    })
+    .optional(),
 });

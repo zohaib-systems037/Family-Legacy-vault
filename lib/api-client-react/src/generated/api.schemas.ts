@@ -103,10 +103,10 @@ export interface CvData {
   documents: Document[];
 }
 
-export type UploadDocumentBodyDocumentType =
-  (typeof UploadDocumentBodyDocumentType)[keyof typeof UploadDocumentBodyDocumentType];
+export type CreateDocumentInputDocumentType =
+  (typeof CreateDocumentInputDocumentType)[keyof typeof CreateDocumentInputDocumentType];
 
-export const UploadDocumentBodyDocumentType = {
+export const CreateDocumentInputDocumentType = {
   education: "education",
   work_experience: "work_experience",
   certification: "certification",
@@ -115,9 +115,42 @@ export const UploadDocumentBodyDocumentType = {
   other: "other",
 } as const;
 
-export type UploadDocumentBody = {
-  file: Blob;
-  documentType: UploadDocumentBodyDocumentType;
-  title?: string;
-  description?: string;
-};
+export interface CreateDocumentInput {
+  /** GCS object path returned from the upload URL endpoint (e.g. /objects/uuid) */
+  objectPath: string;
+  /** Original file name chosen by the user */
+  originalName: string;
+  /** MIME type of the uploaded file */
+  mimeType: string;
+  /** File size in bytes */
+  fileSize: number;
+  documentType: CreateDocumentInputDocumentType;
+  title?: string | null;
+  description?: string | null;
+}
+
+export interface RequestUploadUrlBody {
+  /**
+   * Original file name
+   * @minLength 1
+   */
+  name: string;
+  /**
+   * File size in bytes
+   * @minimum 1
+   */
+  size: number;
+  /**
+   * MIME type of the file
+   * @minLength 1
+   */
+  contentType: string;
+}
+
+export interface RequestUploadUrlResponse {
+  /** Presigned GCS URL for PUT upload */
+  uploadURL: string;
+  /** Normalized object path (e.g. /objects/uuid). Store in DB. */
+  objectPath: string;
+  metadata?: RequestUploadUrlBody;
+}

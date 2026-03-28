@@ -15,6 +15,8 @@ tags:
     description: Document management
   - name: cv
     description: CV generation and management
+  - name: storage
+    description: Object storage upload and serving endpoints
 paths:
   /healthz:
     get:
@@ -156,9 +158,9 @@ paths:
                 items:
                   $ref: "#/components/schemas/Document"
     post:
-      operationId: uploadDocument
+      operationId: createDocument
       tags: [documents]
-      summary: Upload a document for a family member
+      summary: Register a document after uploading to cloud storage
       parameters:
         - name: id
           in: path
@@ -168,26 +170,12 @@ paths:
       requestBody:
         required: true
         content:
-          multipart/form-data:
+          application/json:
             schema:
-              type: object
-              properties:
-                file:
-                  type: string
-                  format: binary
-                documentType:
-                  type: string
-                  enum: [education, work_experience, certification, skill, personal, other]
-                title:
-                  type: string
-                description:
-                  type: string
-              required:
-                - file
-                - documentType
+              $ref: "#/components/schemas/CreateDocumentInput"
       responses:
         "201":
-          description: Uploaded document
+          description: Created document record
           content:
             application/json:
               schema:
@@ -358,6 +346,31 @@ paths:
           description: File content
         "404":
           description: Not found
+
+  /storage/uploads/request-url:
+    post:
+      tags: [storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for direct file upload to cloud storage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUploadUrlBody"
+      responses:
+        "200":
+          description: Presigned upload URL generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestUploadUrlResponse"
+        "400":
+          description: Missing or invalid fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   schemas:
@@ -591,3 +604,60 @@ components:
         - member
         - entries
         - documents
+
+    CreateDocumentInput:
+      type: object
+      required: [objectPath, originalName, mimeType, fileSize, documentType]
+      properties:
+        objectPath:
+          type: string
+          description: GCS object path returned from the upload URL endpoint (e.g. /objects/uuid)
+        originalName:
+          type: string
+          description: Original file name chosen by the user
+        mimeType:
+          type: string
+          description: MIME type of the uploaded file
+        fileSize:
+          type: integer
+          description: File size in bytes
+        documentType:
+          type: string
+          enum: [education, work_experience, certification, skill, personal, other]
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+
+    RequestUploadUrlBody:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Original file name
+        size:
+          type: integer
+          minimum: 1
+          description: File size in bytes
+        contentType:
+          type: string
+          minLength: 1
+          description: MIME type of the file
+
+    RequestUploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+          description: Presigned GCS URL for PUT upload
+        objectPath:
+          type: string
+          description: Normalized object path (e.g. /objects/uuid). Store in DB.
+        metadata:
+          $ref: "#/components/schemas/RequestUploadUrlBody"

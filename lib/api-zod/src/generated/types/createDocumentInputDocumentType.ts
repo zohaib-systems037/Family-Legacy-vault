@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type UploadDocumentBodyDocumentType =
-  (typeof UploadDocumentBodyDocumentType)[keyof typeof UploadDocumentBodyDocumentType];
+export type CreateDocumentInputDocumentType =
+  (typeof CreateDocumentInputDocumentType)[keyof typeof CreateDocumentInputDocumentType];
 
-export const UploadDocumentBodyDocumentType = {
+export const CreateDocumentInputDocumentType = {
   education: "education",
   work_experience: "work_experience",
   certification: "certification",

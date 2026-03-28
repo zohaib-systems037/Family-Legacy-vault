@@ -3,7 +3,7 @@ import {
   useCreateFamilyMember,
   useUpdateFamilyMember,
   useDeleteFamilyMember,
-  useUploadDocument,
+  useCreateDocument,
   useDeleteDocument,
   useCreateCvEntry,
   useUpdateCvEntry,
@@ -46,7 +46,7 @@ export function useRemoveFamilyMember() {
 
 export function useAddDocument() {
   const qc = useQueryClient();
-  return useUploadDocument({
+  return useCreateDocument({
     mutation: {
       onSuccess: (data, variables) => {
         qc.invalidateQueries({ queryKey: getGetCvQueryKey(variables.id) });

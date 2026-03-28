@@ -69,7 +69,7 @@ export function DocumentList({ memberId, documents }: Props) {
                 </div>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <a
-                    href={`/api/uploads/${doc.fileName}`}
+                    href={`/api/storage${doc.filePath}`}
                     target="_blank"
                     rel="noreferrer"
                     className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
