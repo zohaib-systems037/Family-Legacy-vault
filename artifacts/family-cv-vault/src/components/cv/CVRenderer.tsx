@@ -1,36 +1,77 @@
 import React, { useState } from "react";
-import { format } from "date-fns";
 import { Plus, Edit3, Trash2, Printer } from "lucide-react";
-import type { CvData, CvEntry } from "@workspace/api-client-react";
-import { useRemoveCvEntry } from "@/hooks/use-family-api";
 import { Modal } from "@/components/ui/modal";
 import { CvEntryForm } from "@/components/forms/CvEntryForm";
+import { useRemoveCvEntry } from "@/hooks/use-family-api";
+
+interface CvEntry {
+  id: number;
+  familyMemberId: number;
+  entryType: string;
+  title: string;
+  organization?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  isCurrent?: number | null;
+  description?: string | null;
+  location?: string | null;
+  sortOrder?: number | null;
+}
+
+interface FamilyMember {
+  id: number;
+  name: string;
+  relationship?: string | null;
+  photoUrl?: string | null;
+  bio?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  address?: string | null;
+}
+
+interface CvData {
+  member: FamilyMember;
+  entries: CvEntry[];
+  documents: unknown[];
+}
 
 interface Props {
   data: CvData;
+}
+
+function formatPeriod(start?: string | null, end?: string | null, isCurrent?: number | null): string {
+  if (!start) return "";
+  const fmt = (d: string) => {
+    const [year, month] = d.split("-");
+    if (!month) return year;
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return `${months[parseInt(month, 10) - 1]} ${year}`;
+  };
+  const s = fmt(start);
+  if (isCurrent) return `${s} – Present`;
+  if (!end) return s;
+  return `${s} – ${fmt(end)}`;
 }
 
 export function CVRenderer({ data }: Props) {
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<CvEntry | undefined>();
   const deleteMutation = useRemoveCvEntry();
-
   const { member, entries } = data;
 
-  const grouped = entries.reduce((acc, entry) => {
-    acc[entry.entryType] = acc[entry.entryType] || [];
-    acc[entry.entryType].push(entry);
-    return acc;
-  }, {} as Record<string, CvEntry[]>);
-
-  // Sort descending by date
-  Object.keys(grouped).forEach((key) => {
+  const grouped: Record<string, CvEntry[]> = {};
+  for (const entry of entries) {
+    if (!grouped[entry.entryType]) grouped[entry.entryType] = [];
+    grouped[entry.entryType].push(entry);
+  }
+  for (const key of Object.keys(grouped)) {
     grouped[key].sort((a, b) => {
-      const dateA = a.startDate ? new Date(a.startDate).getTime() : 0;
-      const dateB = b.startDate ? new Date(b.startDate).getTime() : 0;
-      return dateB - dateA;
+      const da = a.startDate ? new Date(a.startDate).getTime() : 0;
+      const db = b.startDate ? new Date(b.startDate).getTime() : 0;
+      return db - da;
     });
-  });
+  }
 
   const handleDelete = (entryId: number) => {
     if (confirm("Remove this entry from the CV?")) {
@@ -38,128 +79,178 @@ export function CVRenderer({ data }: Props) {
     }
   };
 
-  const openEdit = (entry: CvEntry) => {
-    setEditingEntry(entry);
-    setIsEntryModalOpen(true);
-  };
+  const openEdit = (entry: CvEntry) => { setEditingEntry(entry); setIsEntryModalOpen(true); };
+  const openAdd  = () => { setEditingEntry(undefined); setIsEntryModalOpen(true); };
 
-  const openAdd = () => {
-    setEditingEntry(undefined);
-    setIsEntryModalOpen(true);
-  };
-
-  const formatPeriod = (start?: string | null, end?: string | null, isCurrent?: number | null) => {
-    if (!start) return "";
-    const startDate = format(new Date(start), "MMM yyyy");
-    if (isCurrent) return `${startDate} - Present`;
-    if (!end) return startDate;
-    return `${startDate} - ${format(new Date(end), "MMM yyyy")}`;
-  };
-
-  const renderSection = (title: string, type: string) => {
-    const sectionEntries = grouped[type];
-    if (!sectionEntries || sectionEntries.length === 0) return null;
-
+  const Section = ({ label, type }: { label: string; type: string }) => {
+    const items = grouped[type];
+    if (!items || items.length === 0) return null;
     return (
-      <div className="mb-8 group/section relative">
-        <h3 className="text-xl font-bold uppercase tracking-wider text-stone-900 border-b-2 border-stone-800 pb-2 mb-4 font-serif">
-          {title}
-        </h3>
-        <div className="space-y-5">
-          {sectionEntries.map((entry) => (
-            <div key={entry.id} className="relative group/entry">
-              <div className="flex justify-between items-baseline mb-1">
-                <h4 className="font-bold text-stone-900 text-[1.05rem] font-sans">{entry.title}</h4>
-                <span className="text-stone-600 font-sans text-sm font-medium whitespace-nowrap ml-4">
+      <section className="cv-section mb-7 print:mb-6">
+        {/* Section heading with left rule */}
+        <div className="flex items-center gap-3 mb-4 print:mb-3">
+          <span className="block w-1 h-5 bg-slate-800 rounded-full print:bg-black flex-shrink-0" />
+          <h2 className="text-[10.5pt] font-bold uppercase tracking-[0.14em] text-slate-800 print:text-black">
+            {label}
+          </h2>
+          <div className="flex-1 h-px bg-slate-200 print:bg-gray-300" />
+        </div>
+
+        <div className="space-y-5 print:space-y-4">
+          {items.map((entry) => (
+            <div key={entry.id} className="relative group/entry pl-0">
+              {/* Title row */}
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11pt] font-semibold text-slate-900 print:text-black leading-snug">
+                    {entry.title}
+                  </p>
+                  {(entry.organization || entry.location) && (
+                    <p className="text-[10pt] text-slate-600 print:text-gray-600 mt-0.5">
+                      {[entry.organization, entry.location].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </div>
+                <p className="text-[9.5pt] text-slate-500 print:text-gray-500 whitespace-nowrap font-medium flex-shrink-0 mt-0.5">
                   {formatPeriod(entry.startDate, entry.endDate, entry.isCurrent)}
-                </span>
+                </p>
               </div>
-              <div className="flex justify-between items-baseline mb-2">
-                <span className="text-stone-700 italic font-serif">
-                  {entry.organization} {entry.location && `— ${entry.location}`}
-                </span>
-              </div>
+
+              {/* Description */}
               {entry.description && (
-                <p className="text-stone-700 leading-relaxed font-sans text-sm whitespace-pre-line">
+                <p className="mt-1.5 text-[10pt] text-slate-700 print:text-gray-700 leading-relaxed whitespace-pre-line">
                   {entry.description}
                 </p>
               )}
-              
-              {/* Floating Action Menu - Print Hidden */}
-              <div className="absolute -left-12 top-0 flex-col gap-1 opacity-0 group-hover/entry:opacity-100 transition-opacity no-print hidden md:flex">
-                <button onClick={() => openEdit(entry)} className="p-1.5 text-stone-400 hover:text-primary bg-stone-100 rounded-md"><Edit3 size={14}/></button>
-                <button onClick={() => handleDelete(entry.id)} className="p-1.5 text-stone-400 hover:text-destructive bg-stone-100 rounded-md"><Trash2 size={14}/></button>
+
+              {/* Edit / Delete – hidden on print */}
+              <div className="no-print absolute -right-2 top-0 flex gap-1 opacity-0 group-hover/entry:opacity-100 transition-opacity">
+                <button
+                  onClick={() => openEdit(entry)}
+                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  title="Edit entry"
+                >
+                  <Edit3 size={13} />
+                </button>
+                <button
+                  onClick={() => handleDelete(entry.id)}
+                  className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50"
+                  title="Delete entry"
+                >
+                  <Trash2 size={13} />
+                </button>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
     );
   };
 
   return (
-    <div className="animate-in fade-in duration-500 relative">
-      <div className="flex justify-end gap-3 mb-6 no-print">
+    <div>
+      {/* Toolbar – hidden on print */}
+      <div className="no-print flex justify-end gap-2 mb-5">
         <button
           onClick={openAdd}
-          className="px-4 py-2 bg-secondary text-secondary-foreground hover:bg-secondary/80 rounded-xl font-medium transition-colors flex items-center gap-2"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
         >
-          <Plus size={18} /> Add CV Section
+          <Plus size={15} /> Add Entry
         </button>
         <button
           onClick={() => window.print()}
-          className="px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-md rounded-xl font-medium transition-colors flex items-center gap-2"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-white hover:bg-slate-700 transition-colors"
         >
-          <Printer size={18} /> Print CV
+          <Printer size={15} /> Print / Save PDF
         </button>
       </div>
 
-      {/* The Printable Document Area */}
-      <div className="cv-print-container bg-white text-stone-900 p-8 md:p-14 shadow-2xl shadow-stone-200/50 rounded-xl mx-auto max-w-4xl border border-stone-200 min-h-[1056px]">
-        
-        {/* CV Header */}
-        <div className="text-center mb-10 pb-6 border-b border-stone-300">
-          <h1 className="text-4xl font-bold font-serif text-stone-900 tracking-tight mb-3">
+      {/* ── CV DOCUMENT ── */}
+      <div
+        id="cv-document"
+        className="cv-document bg-white text-slate-900 mx-auto shadow-lg border border-slate-200 print:shadow-none print:border-none"
+        style={{
+          width: "210mm",
+          minHeight: "297mm",
+          padding: "18mm 20mm 20mm",
+          fontFamily: "'Georgia', 'Times New Roman', serif",
+          fontSize: "10.5pt",
+          lineHeight: "1.55",
+          boxSizing: "border-box",
+        }}
+      >
+        {/* ── HEADER ── */}
+        <header className="mb-8 print:mb-6">
+          <h1
+            className="text-[22pt] font-bold tracking-tight text-slate-900 print:text-black mb-2 leading-none"
+            style={{ fontFamily: "'Georgia', serif", letterSpacing: "-0.01em" }}
+          >
             {member.name}
           </h1>
-          <div className="flex flex-wrap justify-center items-center gap-4 text-stone-600 font-sans text-sm">
-            {member.email && <span>{member.email}</span>}
-            {member.email && member.phone && <span>•</span>}
-            {member.phone && <span>{member.phone}</span>}
-            {(member.email || member.phone) && member.address && <span>•</span>}
-            {member.address && <span>{member.address}</span>}
-          </div>
-          {member.bio && (
-            <p className="mt-6 text-stone-700 max-w-2xl mx-auto font-serif leading-relaxed">
-              {member.bio}
+          {member.relationship && (
+            <p className="text-[11pt] text-slate-500 print:text-gray-500 mb-3 uppercase tracking-widest font-medium"
+               style={{ fontFamily: "'Arial', sans-serif", fontSize: "9pt" }}>
+              {member.relationship}
             </p>
           )}
+
+          {/* Contact bar */}
+          <div
+            className="flex flex-wrap gap-x-5 gap-y-1 text-[9.5pt] text-slate-600 print:text-gray-600 border-t border-b border-slate-200 print:border-gray-300 py-2.5 mt-2"
+            style={{ fontFamily: "'Arial', 'Helvetica', sans-serif" }}
+          >
+            {member.email   && <span>{member.email}</span>}
+            {member.phone   && <span>{member.phone}</span>}
+            {member.address && <span>{member.address}</span>}
+            {member.dateOfBirth && <span>DOB: {member.dateOfBirth}</span>}
+          </div>
+        </header>
+
+        {/* ── PROFILE / SUMMARY ── */}
+        {member.bio && (
+          <section className="cv-section mb-7 print:mb-6">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="block w-1 h-5 bg-slate-800 rounded-full print:bg-black flex-shrink-0" />
+              <h2 className="text-[10.5pt] font-bold uppercase tracking-[0.14em] text-slate-800 print:text-black"
+                  style={{ fontFamily: "'Arial', sans-serif" }}>
+                Professional Summary
+              </h2>
+              <div className="flex-1 h-px bg-slate-200 print:bg-gray-300" />
+            </div>
+            <p className="text-[10.5pt] text-slate-700 print:text-gray-700 leading-relaxed pl-0">
+              {member.bio}
+            </p>
+          </section>
+        )}
+
+        {/* ── DYNAMIC SECTIONS ── */}
+        <div style={{ fontFamily: "'Arial', 'Helvetica', sans-serif" }}>
+          <Section label="Work Experience"   type="work_experience" />
+          <Section label="Education"          type="education" />
+          <Section label="Certifications"     type="certification" />
+          <Section label="Skills"             type="skill" />
+          <Section label="Personal Statement" type="personal_info" />
         </div>
 
-        {/* Sections */}
-        {renderSection("Personal Summary", "personal_info")}
-        {renderSection("Work Experience", "work_experience")}
-        {renderSection("Education", "education")}
-        {renderSection("Certifications", "certification")}
-        {renderSection("Skills", "skill")}
-
+        {/* Empty state */}
         {entries.length === 0 && (
-          <div className="text-center py-20 text-stone-400 no-print font-sans">
-            <p className="text-lg">This CV is currently empty.</p>
-            <p className="text-sm mt-2">Add entries manually or upload documents to build it.</p>
+          <div className="no-print text-center py-20 text-slate-400">
+            <p className="text-base">This CV is empty.</p>
+            <p className="text-sm mt-1">Click "Add Entry" to build it, or upload documents.</p>
           </div>
         )}
       </div>
 
-      <Modal 
-        isOpen={isEntryModalOpen} 
-        onClose={() => setIsEntryModalOpen(false)} 
+      {/* Modal */}
+      <Modal
+        isOpen={isEntryModalOpen}
+        onClose={() => setIsEntryModalOpen(false)}
         title={editingEntry ? "Edit CV Entry" : "Add CV Entry"}
       >
-        <CvEntryForm 
-          memberId={member.id} 
-          initialData={editingEntry} 
-          onSuccess={() => setIsEntryModalOpen(false)} 
+        <CvEntryForm
+          memberId={member.id}
+          initialData={editingEntry}
+          onSuccess={() => setIsEntryModalOpen(false)}
         />
       </Modal>
     </div>
